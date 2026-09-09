@@ -6,7 +6,7 @@ import type {
   ContextualLeafStatsEntry,
   ContextualSseTrajectoryEntry,
   ContextualTreeSplit,
-} from "../../types/stats";
+} from "shared/types/stats";
 import {
   computeOverallVariationMeans,
   computeOverallVariationWeights,
