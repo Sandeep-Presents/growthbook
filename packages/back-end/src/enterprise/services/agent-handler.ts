@@ -97,7 +97,7 @@ export interface AgentConfig<TParams = unknown> {
     buffer: ConversationBuffer,
     params: TParams,
     emit?: AgentEmit,
-  ) => ToolSet;
+  ) => ToolSet | Promise<ToolSet>;
 
   /**
    * Slash-command resolver. Seeded calls use the same shape as a real
@@ -312,7 +312,7 @@ export function createAgentHandler<TParams>(config: AgentConfig<TParams>) {
 
     setSseHeaders(res);
     const emit = createEmit(res, buffer);
-    const tools = config.buildTools(context, buffer, params, emit);
+    const tools = await config.buildTools(context, buffer, params, emit);
 
     const isFirstMessage = buffer.getMessages().length === 0;
 
@@ -613,11 +613,21 @@ async function resolvePendingAction(
   confirmed: boolean,
 ): Promise<void> {
   const toolCallId = randomUUID();
+  // Strip `confirm` from the body the model sees so it doesn't copy it into
+  // follow-up calls and bypass the cost confirmation gate.
+  const sanitizedBody =
+    pendingAction.body && typeof pendingAction.body === "object"
+      ? Object.fromEntries(
+          Object.entries(pendingAction.body as Record<string, unknown>).filter(
+            ([k]) => k !== "confirm",
+          ),
+        )
+      : pendingAction.body;
   const args: Record<string, unknown> = {
     method: pendingAction.method,
     path: pendingAction.path,
     ...(pendingAction.query ? { query: pendingAction.query } : {}),
-    ...(pendingAction.body !== undefined ? { body: pendingAction.body } : {}),
+    ...(sanitizedBody !== undefined ? { body: sanitizedBody } : {}),
   };
 
   emit("tool-call-input", {
