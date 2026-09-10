@@ -18,6 +18,7 @@ import { useDefinitions } from "@/services/DefinitionsContext";
 import { useUser } from "@/services/UserContext";
 import GraphTypeSelector from "@/enterprise/components/ProductAnalytics/MainSection/Toolbar/GraphTypeSelector";
 import FunnelGraphTypeSelector from "@/enterprise/components/ProductAnalytics/MainSection/Toolbar/FunnelGraphTypeSelector";
+import JourneyGraphTypeSelector from "@/enterprise/components/ProductAnalytics/MainSection/Toolbar/JourneyGraphTypeSelector";
 import DateRangeCompareDropdown from "@/enterprise/components/ProductAnalytics/DateRangeCompareDropdown";
 import type { DateRangeCompareValue } from "@/enterprise/components/ProductAnalytics/DateRangeComparePanel";
 import Tooltip from "@/components/Tooltip/Tooltip";
@@ -38,6 +39,7 @@ import FactTableTabContent from "./FactTableTabContent";
 import DatasourceTabContent from "./DatasourceTabContent";
 import SqlTabContent from "./SqlTabContent";
 import FunnelTabContent from "./FunnelTabContent";
+import JourneyTabContent from "./JourneyTabContent";
 import GroupBySection from "./GroupBySection";
 import SaveFunnelMetricAction from "./SaveFunnelMetricAction";
 import ShowAsSection from "./ShowAsSection";
@@ -110,12 +112,15 @@ export default function ExplorerSideBar({
 
   const hasFunnelInputs =
     dataset?.type === "funnel" && !!dataset.steps?.some((s) => !!s.factTableId);
+  const hasJourneyInputs = dataset?.type === "journey" && !!dataset.factTableId;
   const hasInputs =
     dataset?.type === "funnel"
       ? hasFunnelInputs
-      : isRawTable && dataset?.type === "sql"
-        ? Object.keys(dataset.columnTypes).length > 0
-        : (dataset?.values?.length ?? 0) > 0;
+      : dataset?.type === "journey"
+        ? hasJourneyInputs
+        : isRawTable && dataset?.type === "sql"
+          ? Object.keys(dataset.columnTypes).length > 0
+          : (dataset?.values?.length ?? 0) > 0;
   const dateRangeValue: DateRangeCompareValue = {
     dateRange: draftExploreState.dateRange,
     comparison: compareEnabled
@@ -294,6 +299,8 @@ export default function ExplorerSideBar({
             <Text weight="medium">Chart Type</Text>
             {activeType === "funnel" ? (
               <FunnelGraphTypeSelector />
+            ) : activeType === "journey" ? (
+              <JourneyGraphTypeSelector />
             ) : (
               <GraphTypeSelector />
             )}
@@ -326,7 +333,7 @@ export default function ExplorerSideBar({
                   range, and applying a change claims it. */}
               <DateRangeCompareDropdown
                 fullWidth
-                showCompare={!isRawTable}
+                showCompare={activeType !== "journey" && !isRawTable}
                 showGranularity={isTimeSeriesChart}
                 value={dateRangeValue}
                 onChange={applyDateRange}
@@ -425,10 +432,12 @@ export default function ExplorerSideBar({
         {activeType === "data_source" && <DatasourceTabContent />}
         {activeType === "sql" && showChartControls && <SqlTabContent />}
         {activeType === "funnel" && <FunnelTabContent />}
+        {activeType === "journey" && <JourneyTabContent />}
       </Box>
 
       {showChartControls &&
         activeType !== "funnel" &&
+        activeType !== "journey" &&
         showAsAppliesTo(draftExploreState, getFactMetricById) && (
           <ShowAsSection />
         )}
