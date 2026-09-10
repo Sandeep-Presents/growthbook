@@ -1,6 +1,9 @@
 import { useMemo, useState } from "react";
 import { SlackOAuthIntegrationInterface } from "shared/types/slack-integration";
-import { SlackWorkspaceConnectionFrontEndInterface } from "shared/validators";
+import {
+  experimentCardFormats,
+  SlackWorkspaceConnectionFrontEndInterface,
+} from "shared/validators";
 import { Box, Flex, Grid } from "@radix-ui/themes";
 import { PiTrash } from "react-icons/pi";
 import {
@@ -18,14 +21,37 @@ import ConfirmDialog from "@/ui/ConfirmDialog";
 import Heading from "@/ui/Heading";
 import HelperText from "@/ui/HelperText";
 import MultiSelectField from "@/ui/MultiSelectField";
+import RadioGroup from "@/ui/RadioGroup";
 import Text from "@/ui/Text";
 
 const REQUIRED_SCOPES = [
   "chat:write",
+  "files:write",
   "channels:read",
   "groups:read",
   "channels:join",
+  "assistant:write",
+  "im:history",
+  "app_mentions:read",
 ];
+
+const CARD_FORMAT_LABELS: Record<
+  (typeof experimentCardFormats)[number],
+  { label: string; description: string }
+> = {
+  none: {
+    label: "No card — text only",
+    description: "Send a text message only.",
+  },
+  compact: {
+    label: "Compact card",
+    description: "A short image highlighting the SRM warning.",
+  },
+  detailed: {
+    label: "Detailed card",
+    description: "A larger image with the SRM warning and a results table.",
+  },
+};
 
 export const getSlackChannelLabel = (
   integration: SlackOAuthIntegrationInterface,
@@ -62,6 +88,9 @@ export default function SlackChannelSettings({
   const environments = useEnvironments();
   const [enabled, setEnabled] = useState(integration.enabled);
   const [events, setEvents] = useState(integration.events);
+  const [cardFormat, setCardFormat] = useState(
+    integration.slackOptions?.experimentCardFormat ?? "compact",
+  );
   const [filterProjects, setFilterProjects] = useState(
     integration.projects || [],
   );
@@ -107,6 +136,7 @@ export default function SlackChannelSettings({
           projects: filterProjects,
           environments: filterEnvironments,
           tags: filterTags,
+          slackOptions: { experimentCardFormat: cardFormat },
         }),
       });
       await onSaved();
@@ -201,7 +231,8 @@ export default function SlackChannelSettings({
               }
             >
               Reconnect this workspace to grant the Slack permissions needed for
-              channel management and notifications.
+              channel management, notifications, and posting experiment card
+              images.
             </Callout>
             {reconnectError && (
               <HelperText status="error">{reconnectError}</HelperText>
@@ -235,6 +266,28 @@ export default function SlackChannelSettings({
               Select at least one event before saving.
             </Callout>
           )}
+        </Box>
+
+        <Box pt="5" style={{ borderTop: "1px solid var(--gray-a4)" }}>
+          <Heading as="h3" size="sm" mb="1">
+            Experiment Cards
+          </Heading>
+          <Text as="p" color="text-mid" mb="3">
+            Choose how SRM warnings appear. Significance notifications and other
+            events remain text-only.
+          </Text>
+          <RadioGroup
+            gap="3"
+            value={cardFormat}
+            options={experimentCardFormats.map((format) => ({
+              value: format,
+              ...CARD_FORMAT_LABELS[format],
+            }))}
+            setValue={(value) => {
+              setCardFormat(value as (typeof experimentCardFormats)[number]);
+              setSaved(false);
+            }}
+          />
         </Box>
 
         <Box pt="5" style={{ borderTop: "1px solid var(--gray-a4)" }}>

@@ -31,5 +31,6 @@ export interface SlackOAuthIntegrationInterface {
   tags: string[];
   lastRunAt: Date | null;
   lastState: "none" | "success" | "error";
+  slackOptions?: EventWebHookInterface["slackOptions"];
   slack?: EventWebHookInterface["slack"];
 }
